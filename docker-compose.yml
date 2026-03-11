@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: rate-limiter-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin@123
+      POSTGRES_DB: rate_limiter_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis/redis-stack:latest
+    container_name: rate-limiter-cache
+    ports:
+      - "6379:6379"
+      - "8001:8001" # Redis Insight GUI
+    restart: unless-stopped
+
+  api:
+    build: .
+    container_name: rate-limiter-api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DB_USER=postgres
+      - DB_PASSWORD=admin@123
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=rate_limiter_db
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=acbe3d6c294407ed0bca18fcd928fd4f9a299fabc4f2139bfb05e96bed534e16
+      - RATE_LIMIT_WINDOW_MS=60000
+      - RATE_LIMIT_FREE=5
+      - RATE_LIMIT_PREMIUM=100
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
